@@ -69,6 +69,11 @@ Checked on 20 December 2026. GameMaker's IDE can't open LDtk projects, and YoYo 
 
 GMLDtk needs nothing prepared in GameMaker, draws what LDtk draws (stacks, any offset, opacity of rules, parallax), brings its own collision with slopes, and streams large worlds.
 
+## Support
+
+GMLDtk is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licence
 
 Free for any purpose, also in games you sell, with one line in the credits: "Uses GMLDtk by Kaguva Games". See [LICENSE](LICENSE).
