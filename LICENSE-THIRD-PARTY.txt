@@ -1,0 +1,11 @@
+GMLDtk contains no code, pictures or files of other people.
+
+- The reader for .ldtk and .ldtkl files was written from LDtk's description of its file format. Where that says nothing, such as where a
+  tile with a pivot or a layer with parallax lies, LDtk's source was read to learn the rule. None of it was copied.
+- The pictures and levels of the demo and of the self-test come out of the Python programs in tools/ and were saved once with LDtk. They
+  have the licence of this repository.
+- The pictures in source/GMLDtk_gml/datafiles/test/ref were exported by LDtk from our own levels.
+
+LDtk is a program of its own, with the MIT licence (Copyright (c) 2020 Sébastien Benard, Deepnight Games): https://ldtk.io. It isn't
+part of this repository, and neither are its sample projects or its built-in icons. Levels you make with LDtk are yours. GMLDtk isn't
+made or endorsed by Deepnight Games or by YoYo Games.

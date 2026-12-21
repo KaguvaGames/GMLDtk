@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMLDtk_read",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMLDtk_read",
+  "parent":{"name":"GMLDtk","path":"folders/GMLDtk.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

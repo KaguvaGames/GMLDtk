@@ -1,0 +1,172 @@
+[
+{
+"picture": "Contain1__Base",
+"level": "Contain1",
+"part": "Base"
+},
+{
+"picture": "Cover0__Base",
+"level": "Cover0",
+"part": "Base"
+},
+{
+"picture": "CoverDirty2__Base",
+"level": "CoverDirty2",
+"part": "Base"
+},
+{
+"picture": "Faded__Base",
+"level": "Faded",
+"part": "Base"
+},
+{
+"picture": "Faded__Big",
+"level": "Faded",
+"part": "Big"
+},
+{
+"picture": "Faded__Big2",
+"level": "Faded",
+"part": "Big2"
+},
+{
+"picture": "Faded__Ground",
+"level": "Faded",
+"part": "Ground"
+},
+{
+"picture": "Faded__Over",
+"level": "Faded",
+"part": "Over"
+},
+{
+"picture": "Faded__Same",
+"level": "Faded",
+"part": "Same"
+},
+{
+"picture": "Faded__Small",
+"level": "Faded",
+"part": "Small"
+},
+{
+"picture": "Main",
+"level": "Main",
+"part": ""
+},
+{
+"picture": "Main__Auto",
+"level": "Main",
+"part": "Auto"
+},
+{
+"picture": "Main__Auto2",
+"level": "Main",
+"part": "Auto2"
+},
+{
+"picture": "Main__Base",
+"level": "Main",
+"part": "Base"
+},
+{
+"picture": "Main__Big",
+"level": "Main",
+"part": "Big"
+},
+{
+"picture": "Main__Big2",
+"level": "Main",
+"part": "Big2"
+},
+{
+"picture": "Main__Ground",
+"level": "Main",
+"part": "Ground"
+},
+{
+"picture": "Main__Same",
+"level": "Main",
+"part": "Same"
+},
+{
+"picture": "Main__Small",
+"level": "Main",
+"part": "Small"
+},
+{
+"picture": "Offsets",
+"level": "Offsets",
+"part": ""
+},
+{
+"picture": "Offsets__Auto",
+"level": "Offsets",
+"part": "Auto"
+},
+{
+"picture": "Offsets__Auto2",
+"level": "Offsets",
+"part": "Auto2"
+},
+{
+"picture": "Offsets__Base",
+"level": "Offsets",
+"part": "Base"
+},
+{
+"picture": "Offsets__Big",
+"level": "Offsets",
+"part": "Big"
+},
+{
+"picture": "Offsets__Big2",
+"level": "Offsets",
+"part": "Big2"
+},
+{
+"picture": "Offsets__Ground",
+"level": "Offsets",
+"part": "Ground"
+},
+{
+"picture": "Offsets__Same",
+"level": "Offsets",
+"part": "Same"
+},
+{
+"picture": "Offsets__Small",
+"level": "Offsets",
+"part": "Small"
+},
+{
+"picture": "Repeat4__Base",
+"level": "Repeat4",
+"part": "Base"
+},
+{
+"picture": "Repeat4_bg",
+"level": "Repeat4",
+"part": "background"
+},
+{
+"picture": "Repeat5__Base",
+"level": "Repeat5",
+"part": "Base"
+},
+{
+"picture": "Repeat5_bg",
+"level": "Repeat5",
+"part": "background"
+},
+{
+"picture": "Tiny__Base",
+"level": "Tiny",
+"part": "Base"
+},
+{
+"picture": "Unscaled3__Base",
+"level": "Unscaled3",
+"part": "Base"
+}
+]
