@@ -30,6 +30,7 @@ Environment variable `GMLDTK_AUTOTEST=1`, the argument `-autotest`, `?autotest=1
 
 ## What was learned
 
+- **Phones need `precision highp float;` in the shader.** Without it a real iPhone 13 works out texture places with 16-bit numbers, and dots on tile edges came from the neighbouring tile in GMTiled, our sister loader (25-52 dots in each hexagon picture). GMLDtk passed without it; it got the same line because it draws the same way. Simulators and computers didn't show it.
 - The first of LDtk's `layerInstances` is the topmost.
 - LDtk's PNG export: pictures of layers with opacity have it multiplied into the colours; whole levels apply it twice and leave out the background picture; `<level>_bg.png` ignores the picture's place and size, only *Repeat* is right.
 - A tile's `px` is moved by the layer's tile pivot in the editor, not in the file. For the y direction the editor uses the x pivot for the place and the y pivot for the centring; GMLDtk does the same.

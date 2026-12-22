@@ -52,12 +52,14 @@ The self-test compares 34 pictures with the PNGs that LDtk 1.5.3 itself exports 
 | HTML5 (Edge, drawing in software) | 432 | 0 |  |
 | iOS (simulator) | 432 | 0 |  |
 | Android (emulator) | 432 | 0 |  |
+| iPhone 13 (real phone) | 432 | 0 | demo started and kept running |
+| Pixel 9 (real phone, Android 17) | 432 | 0 | demo started and kept running |
 
 Colours differ from LDtk's by at most 1 of 255. Checked against numbers worked out from LDtk's own rules, not against its pictures: level background pictures that aren't repeated (LDtk's PNG export leaves out their place and size) and parallax. Entities drawn as in LDtk were only looked at.
 
-The demo was played on Windows by a small program that presses keys. On the other platforms only the self-test ran.
+The demo was played on Windows by a small program that presses keys. On both real phones it was started and checked to keep running; nobody touched it.
 
-**Never tried:** real phones, gamepads and touch, a person playing the demo, YYC builds, Firefox and Safari, projects made by other people, projects saved by LDtk versions before 1.5.
+**Never tried:** other phones and tablets, gamepads, touch by a person, a person playing the demo, YYC builds, Firefox and Safari, projects made by other people, projects saved by LDtk versions before 1.5.
 
 ## How it compares
 
