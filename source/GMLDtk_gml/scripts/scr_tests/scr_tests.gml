@@ -76,6 +76,7 @@ function test_begin() {
     test_add("IntGrid", test_ints);
     test_add("tiles", test_tiles);
     test_add("changing tiles", test_changing);
+    test_add("tile index against a full search", test_tile_index);
     test_add("view", test_view);
     test_add("parallax", test_parallax);
     test_add("backgrounds", test_backgrounds);
@@ -385,6 +386,143 @@ function test_changing() {
     test_ok(ldtk_tile_set(l, "Base", 2, 2, -1) && ldtk_tile_get(l, "Base", 2, 2) == -1, "none");
     test_ok(!ldtk_tile_set(l, "Base", 200, 2, 1) && !ldtk_tile_set(l, "Plain", 2, 2, 1), "what can't be changed");
     ldtk_free(p);
+}
+
+// ---- the cell index against the old way: looking through every tile of the block ------------------------
+
+/// The tiles in a cell found the old way, each [tile_id, flips, opacity].
+function test_scan_tiles(l, cell_x, cell_y) {
+    var out = [], cell, i, j, list, t, first, last, blocks;
+    if (cell_x < 0 || cell_y < 0 || cell_x >= l.columns || cell_y >= l.rows) return out;
+    cell = cell_y * l.columns + cell_x;
+    blocks = __ldtk_blocks(l);
+    first = l.__flat ? floor(cell_y / __LDTK_BLOCK) * l.__across + floor(cell_x / __LDTK_BLOCK) : 0;
+    last = l.__flat ? first : array_length(blocks) - 1;
+    for (i = first; i <= last; i++) {
+        list = blocks[i].list;
+        for (j = 0; j < array_length(list); j++) {
+            t = list[j];
+            if (t[7] == cell) array_push(out, [t[5], t[4], t[6]]);
+        }
+    }
+    return out;
+}
+
+/// ldtk_tile_set as it was before the index, for comparing.
+function test_old_set(l, cell_x, cell_y, tile_id, flip_x, flip_y, opacity, stack) {
+    var cell, i, j, list, blocks, first, last, put, t, s, g, at = undefined;
+    if (l.tileset == undefined || cell_x < 0 || cell_y < 0 || cell_x >= l.columns || cell_y >= l.rows) return false;
+    s = l.tileset;
+    g = l.grid;
+    cell = cell_y * l.columns + cell_x;
+    blocks = __ldtk_blocks(l);
+    first = l.__flat ? floor(cell_y / __LDTK_BLOCK) * l.__across + floor(cell_x / __LDTK_BLOCK) : 0;
+    last = l.__flat ? first : array_length(blocks) - 1;
+    for (i = first; i <= last; i++) {
+        list = blocks[i].list;
+        for (j = array_length(list) - 1; j >= 0; j--) {
+            if (list[j][7] == cell) {
+                if (at == undefined) at = [i, j + 1];
+                if (stack) continue;
+                array_delete(list, j, 1);
+                __ldtk_block_drop(blocks[i]);
+                if (at[0] == i) at[1]--;
+            }
+        }
+    }
+    l.__top = undefined;   // the index is made again at the next question
+    l.__many = undefined;
+    if (tile_id < 0) return true;
+    if (at == undefined) at = [last, array_length(blocks[last].list)];
+    t = __ldtk_tile_corner(s, tile_id);
+    put = [__ldtk_tile_place(l, cell_x * g, flip_x, false), __ldtk_tile_place(l, cell_y * g, flip_y, true), t[0], t[1], (flip_x ? 1 : 0) + (flip_y ? 2 : 0), tile_id, opacity, cell];
+    array_insert(blocks[at[0]].list, at[1], put);
+    __ldtk_block_drop(blocks[at[0]]);
+    return true;
+}
+
+/// How many cells of a layer (and one cell around it) answer differently through ldtk_tiles / ldtk_tile_get than the old search.
+function test_layer_differs(l) {
+    var bad = 0, i, j, k, a, b, top;
+    for (j = -1; j <= l.rows; j++) for (i = -1; i <= l.columns; i++) {
+        a = ldtk_tiles(l.level, l, i, j);
+        b = test_scan_tiles(l, i, j);
+        top = array_length(b) == 0 ? -1 : b[array_length(b) - 1][0];
+        if (ldtk_tile_get(l.level, l, i, j) != top || array_length(a) != array_length(b)) { bad++; continue; }
+        for (k = 0; k < array_length(a); k++) {
+            if (a[k].tile_id != b[k][0] || a[k].flip_x != (b[k][1] mod 2 == 1) || a[k].flip_y != (b[k][1] >= 2) || a[k].opacity != b[k][2]) { bad++; break; }
+        }
+    }
+    return bad;
+}
+
+/// Whether two layers hold the same tiles in the same order, block by block.
+function test_same_blocks(a, b) {
+    var x1 = __ldtk_blocks(a), x2 = __ldtk_blocks(b), i, j;
+    if (array_length(x1) != array_length(x2)) return false;
+    for (i = 0; i < array_length(x1); i++) {
+        if (array_length(x1[i].list) != array_length(x2[i].list)) return false;
+        for (j = 0; j < array_length(x1[i].list); j++) if (!array_equals(x1[i].list[j], x2[i].list[j])) return false;
+    }
+    return true;
+}
+
+function test_tile_index() {
+    var files = ["test/tiles.ldtk", "test/worlds.ldtk", "levels/hills.ldtk"], f, p, q, i, j, k, l, la, lb, bad, cells, layers, n, ops, cx, cy, tid, st, ra, rb, fx, fy, op, same, seen = { flat: 0, loose: 0, stacked: 0, auto: 0 };
+    random_set_seed(31);
+    for (f = 0; f < array_length(files); f++) {
+        p = ldtk_load(files[f]);
+        q = ldtk_load(files[f]);
+        if (!test_ok(p != undefined && q != undefined, files[f] + " loads")) continue;
+        bad = 0; cells = 0; layers = 0; same = true; ops = 0;
+        for (i = 0; i < array_length(p.levels); i++) {
+            ldtk_level_load(p.levels[i]);
+            ldtk_level_load(q.levels[i]);
+            for (j = 0; j < array_length(p.levels[i].layers); j++) {
+                la = p.levels[i].layers[j];
+                lb = q.levels[i].layers[j];
+                if (la.kind == "Entities") continue;
+                __ldtk_blocks(la);
+                if (la.__flat) seen.flat++; else seen.loose++;
+                if (la.kind != "Tiles") seen.auto++;
+                layers++;
+                cells += (la.columns + 2) * (la.rows + 2);
+                bad += test_layer_differs(la);
+                for (n = 0; n < la.columns * la.rows; n++) if (array_length(test_scan_tiles(la, n mod la.columns, n div la.columns)) > 1) { seen.stacked++; break; }
+                if (la.tileset == undefined) continue;
+                // the same changes through the new ldtk_tile_set and the old one: set, stack, remove, outside the layer
+                for (k = 0; k < 60; k++) {
+                    cx = irandom_range(-1, la.columns);
+                    cy = irandom_range(-1, la.rows);
+                    tid = choose(-1, irandom(20), irandom(20), irandom(20));
+                    st = irandom(3) == 0;
+                    fx = irandom(1) == 1;
+                    fy = irandom(1) == 1;
+                    op = choose(1, 0.5);
+                    ra = ldtk_tile_set(la.level, la, cx, cy, tid, fx, fy, op, st);
+                    rb = test_old_set(lb, cx, cy, tid, fx, fy, op, st);
+                    if (ra != rb) same = false;
+                    ops++;
+                    // reads in between, so the index is used while it changes
+                    if (k mod 7 == 0) bad += ldtk_tile_get(la.level, la, cx, cy) != ldtk_tile_get(lb.level, lb, cx, cy);
+                }
+                if (!test_same_blocks(la, lb)) same = false;
+                bad += test_layer_differs(lb);
+                bad += test_layer_differs(la);
+            }
+        }
+        // and after the level is read again
+        for (i = 0; i < array_length(p.levels); i++) {
+            ldtk_level_unload(p.levels[i]);
+            ldtk_level_load(p.levels[i]);
+            for (j = 0; j < array_length(p.levels[i].layers); j++) if (p.levels[i].layers[j].kind != "Entities") bad += test_layer_differs(p.levels[i].layers[j]);
+        }
+        test_ok(same, files[f] + ": the changes leave the same tiles in the same order as before the index");
+        test_same(bad, 0, files[f] + ": " + string(layers) + " layers, " + string(cells) + " cells as the full search finds them, also after " + string(ops) + " changes");
+        ldtk_free(p);
+        ldtk_free(q);
+    }
+    test_ok(seen.flat > 0 && seen.loose > 0 && seen.stacked > 0 && seen.auto > 0, "flat, loose, stacked and auto-layer tiles were all checked: " + json_stringify(seen));
 }
 
 // ---- drawing ---------------------------------------------------------------------------------------

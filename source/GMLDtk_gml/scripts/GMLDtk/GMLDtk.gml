@@ -2,7 +2,7 @@
 // Not made or endorsed by the maker of LDtk or by YoYo Games.
 // Start with ldtk_load and ldtk_draw. The guide is docs/GUIDE.md.
 
-#macro LDTK_VERSION "1.0.0"
+#macro LDTK_VERSION "1.0.1"
 #macro __LDTK_BLOCK 16
 #macro __LDTK_CHUNK 1024
 
@@ -148,6 +148,8 @@ function LdtkLayer() constructor {
     __ints = undefined;
     __tiles = undefined;
     __blocks = undefined;
+    __top = undefined;         // for each cell its topmost tile, or -1; made on the first question about one cell
+    __many = undefined;        // for each cell how many tiles it has
     __flat = true;
     __across = 1;
     __pivot_x = 0;
@@ -796,23 +798,32 @@ function __ldtk_blocks(l) {
     l.__tiles = undefined;
     ts = l.tileset == undefined ? g : l.tileset.grid;
     n = is_array(raw) ? array_length(raw) : 0;
+    // what __ldtk_tile_place works out, once for the layer: the same sums, in the same order, without a call for every tile
+    var hand = l.kind == "Tiles", at_x = l.__pivot_x, at_y = hand ? l.__pivot_x : l.__pivot_y, mid_x = hand ? l.__pivot_x : 0, mid_y = hand ? l.__pivot_y : 0, columns = l.columns, num;
+    list = array_create(n);
     for (i = 0; i < n; i++) {
         t = raw[i];
         p = t[$ "px"];
         src = t[$ "src"];
-        f = __ldtk_num(t, "f");
+        f = t[$ "f"];
+        if (!is_real(f)) f = __ldtk_num(t, "f");
         d = t[$ "d"];
-        a = __ldtk_num(t, "a", 1);
-        cell = floor(p[1] / g) * l.columns + floor(p[0] / g);
+        a = t[$ "a"];
+        if (!is_real(a)) a = __ldtk_num(t, "a", 1);
+        num = t[$ "t"];
+        if (!is_real(num)) num = __ldtk_num(t, "t");
+        cell = floor(p[1] / g) * columns + floor(p[0] / g);
         if (is_array(d)) if (array_length(d) > 0) cell = d[array_length(d) - 1];
-        _x = __ldtk_tile_place(l, p[0], f mod 2 == 1, false);
-        _y = __ldtk_tile_place(l, p[1], f >= 2, true);
-        if (_x != (cell mod l.columns) * g || _y != floor(cell / l.columns) * g || ts > g) flat = false;
-        array_push(list, [_x, _y, src[0], src[1], f, __ldtk_num(t, "t"), a, cell]);
+        _x = f mod 2 == 1 ? p[0] + (at_x + 1) * g - (1 - mid_x) * ts : p[0] + at_x * g - mid_x * ts;
+        _y = f >= 2 ? p[1] + (at_y + 1) * g - (1 - mid_y) * ts : p[1] + at_y * g - mid_y * ts;
+        if (_x != (cell mod columns) * g || _y != floor(cell / columns) * g || ts > g) flat = false;
+        list[i] = [_x, _y, src[0], src[1], f, num, a, cell];
     }
     l.__flat = flat;
     l.__across = max(1, ceil(l.columns / __LDTK_BLOCK));
     l.__blocks = [];
+    l.__top = undefined;
+    l.__many = undefined;
     if (flat) {
         down = max(1, ceil(l.rows / __LDTK_BLOCK));
         for (i = 0; i < l.__across * down; i++) array_push(l.__blocks, __ldtk_new_block());
@@ -828,6 +839,28 @@ function __ldtk_blocks(l) {
     }
     if (array_length(l.__blocks) == 0) array_push(l.__blocks, __ldtk_new_block());
     return l.__blocks;
+}
+
+/// @ignore For each cell of a layer its topmost tile and how many it has, so that one cell is found without looking through its block.
+function __ldtk_index(l) {
+    var blocks = __ldtk_blocks(l), n, top, many, i, j, list, t, c;
+    if (!is_undefined(l.__top)) return;
+    n = l.columns * l.rows;
+    top = array_create(n, -1);
+    many = array_create(n, 0);
+    for (i = 0; i < array_length(blocks); i++) {
+        list = blocks[i].list;
+        for (j = 0; j < array_length(list); j++) {
+            t = list[j];
+            c = t[7];
+            if (c >= 0 && c < n) {
+                top[c] = t;
+                many[c]++;
+            }
+        }
+    }
+    l.__top = top;
+    l.__many = many;
 }
 
 /// @ignore
@@ -854,7 +887,14 @@ function ldtk_tiles(level, which, cell_x, cell_y) {
     if (l == undefined) return out;
     if (cell_x < 0 || cell_y < 0 || cell_x >= l.columns || cell_y >= l.rows) return out;
     cell = cell_y * l.columns + cell_x;
-    blocks = __ldtk_blocks(l);
+    __ldtk_index(l);
+    i = l.__many[cell];
+    if (i == 0) return out;
+    if (i == 1) {
+        t = l.__top[cell];
+        return [{ tile_id: t[5], flip_x: t[4] mod 2 == 1, flip_y: t[4] >= 2, opacity: t[6] }];
+    }
+    blocks = l.__blocks;
     first = l.__flat ? floor(cell_y / __LDTK_BLOCK) * l.__across + floor(cell_x / __LDTK_BLOCK) : 0;
     last = l.__flat ? first : array_length(blocks) - 1;
     for (i = first; i <= last; i++) {
@@ -875,8 +915,12 @@ function ldtk_tiles(level, which, cell_x, cell_y) {
 /// @param {Real} cell_y
 /// @returns {Real} -1: none
 function ldtk_tile_get(level, which, cell_x, cell_y) {
-    var t = ldtk_tiles(level, which, cell_x, cell_y), n = array_length(t);
-    return n == 0 ? -1 : t[n - 1].tile_id;
+    var l = is_struct(which) ? which : ldtk_layer(level, which), t;
+    if (l == undefined) return -1;
+    if (cell_x < 0 || cell_y < 0 || cell_x >= l.columns || cell_y >= l.rows) return -1;
+    __ldtk_index(l);
+    t = l.__top[cell_y * l.columns + cell_x];
+    return is_array(t) ? t[5] : -1;
 }
 
 /// @func ldtk_tile_set(level, which, cell_x, cell_y, tile_id, [flip_x], [flip_y], [opacity], [stack])
@@ -892,16 +936,35 @@ function ldtk_tile_get(level, which, cell_x, cell_y) {
 /// @param {Bool} [stack] true: keeps the tiles that are there and puts it on top
 /// @returns {Bool} false when there is no such cell or tileset
 function ldtk_tile_set(level, which, cell_x, cell_y, tile_id, flip_x = false, flip_y = false, opacity = 1, stack = false) {
-    var l = is_struct(which) ? which : ldtk_layer(level, which), cell, i, j, list, blocks, first, last, put, t, s, g, at = undefined;
+    var l = is_struct(which) ? which : ldtk_layer(level, which), cell, i, j = -1, list, blocks, first, last, put, t, s, g, n, at = undefined;
     if (l == undefined) return false;
     if (l.tileset == undefined || cell_x < 0 || cell_y < 0 || cell_x >= l.columns || cell_y >= l.rows) return false;
     s = l.tileset;
     g = l.grid;
     cell = cell_y * l.columns + cell_x;
-    blocks = __ldtk_blocks(l);
+    __ldtk_index(l);
+    blocks = l.__blocks;
     first = l.__flat ? floor(cell_y / __LDTK_BLOCK) * l.__across + floor(cell_x / __LDTK_BLOCK) : 0;
     last = l.__flat ? first : array_length(blocks) - 1;
-    for (i = first; i <= last; i++) {
+    n = l.__many[cell];
+    if (n == 1) {
+        // one tile there: find just that one
+        t = l.__top[cell];
+        for (i = first; i <= last; i++) {
+            j = array_get_index(blocks[i].list, t);
+            if (j >= 0) break;
+        }
+        if (j >= 0) {
+            at = [i, j + 1];
+            if (!stack) {
+                array_delete(blocks[i].list, j, 1);
+                __ldtk_block_drop(blocks[i]);
+                at[1]--;
+            }
+        }
+        else n = 2;   // not where it should be: look through them all
+    }
+    if (n > 1) for (i = first; i <= last; i++) {
         list = blocks[i].list;
         for (j = array_length(list) - 1; j >= 0; j--) {
             if (list[j][7] == cell) {
@@ -913,13 +976,21 @@ function ldtk_tile_set(level, which, cell_x, cell_y, tile_id, flip_x = false, fl
             }
         }
     }
-    if (tile_id < 0) return true;
+    if (tile_id < 0) {
+        if (!stack) {
+            l.__top[cell] = -1;
+            l.__many[cell] = 0;
+        }
+        return true;
+    }
     if (at == undefined) at = [last, array_length(blocks[last].list)];
     first = (flip_x ? 1 : 0) + (flip_y ? 2 : 0);
     t = __ldtk_tile_corner(s, tile_id);
     put = [__ldtk_tile_place(l, cell_x * g, flip_x, false), __ldtk_tile_place(l, cell_y * g, flip_y, true), t[0], t[1], first, tile_id, opacity, cell];
     array_insert(blocks[at[0]].list, at[1], put);
     __ldtk_block_drop(blocks[at[0]]);
+    l.__top[cell] = put;
+    l.__many[cell] = stack ? l.__many[cell] + 1 : 1;
     return true;
 }
 

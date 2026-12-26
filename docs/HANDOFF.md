@@ -27,9 +27,11 @@ Environment variable `GMLDTK_AUTOTEST=1`, the argument `-autotest`, `?autotest=1
 - `tools/windows/run_windows.ps1 -Work <folder>` builds a copy with Igor and runs it. `run_task.ps1` does the same as a scheduled task, for a computer reached over SSH.
 - `tools/web/run_web.ps1 -Work <folder>` builds for HTML5 and runs it in a hidden Edge.
 - `tools/mac/run_mac.sh`, `tools/mac/run_ios_sim.sh`, `tools/linux/run_linux.sh`, `tools/windows/apk.ps1`.
+- The speed test: `scripts/scr_bench`, started with `-bench` (`run_windows.ps1 -Bench`). It measures against GameMaker's own tilemap on the tileset `ts_bench` (made from the test tiles by `tools/gen_project.py`) and writes `gmldtk_bench.txt`.
 
 ## What was learned
 
+- **One cell is found through an index** (`__ldtk_index`): each layer keeps two arrays, the topmost tile of every cell and how many tiles it has, made the first time a cell is asked about and dropped when its tiles are sorted into blocks again. `ldtk_tile_get` reads it; `ldtk_tiles` and `ldtk_tile_set` search a block only when a cell holds several tiles. Before 1.0.1 every question looked through the cell's whole block (0.12 ms a call). The test "tile index against a full search" compares it with that old search on every cell of every test level, also after random changes.
 - **Phones need `precision highp float;` in the shader.** Without it a real iPhone 13 works out texture places with 16-bit numbers, and dots on tile edges came from the neighbouring tile in GMTiled, our sister loader (25-52 dots in each hexagon picture). GMLDtk passed without it; it got the same line because it draws the same way. Simulators and computers didn't show it.
 - The first of LDtk's `layerInstances` is the topmost.
 - LDtk's PNG export: pictures of layers with opacity have it multiplied into the colours; whole levels apply it twice and leave out the background picture; `<level>_bg.png` ignores the picture's place and size, only *Repeat* is right.

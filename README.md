@@ -46,20 +46,40 @@ The self-test compares 34 pictures with the PNGs that LDtk 1.5.3 itself exports 
 
 | Platform | Passed | Failed | |
 |---|---|---|---|
-| Windows 11 | 432 | 0 |  |
-| macOS (Apple silicon) | 432 | 0 |  |
-| Linux (Ubuntu, virtual machine) | 432 | 0 |  |
-| HTML5 (Edge, drawing in software) | 432 | 0 |  |
-| iOS (simulator) | 432 | 0 |  |
-| Android (emulator) | 432 | 0 |  |
-| iPhone 13 (real phone) | 432 | 0 | demo started and kept running |
-| Pixel 9 (real phone, Android 17) | 432 | 0 | demo started and kept running |
+| Windows 11 | 442 | 0 |  |
+| macOS (Apple silicon) | 442 | 0 |  |
+| Linux (Ubuntu, virtual machine) | 442 | 0 |  |
+| HTML5 (Edge, drawing in software) | 442 | 0 |  |
+| iOS (simulator) | 442 | 0 |  |
+| Android (emulator) | 442 | 0 |  |
+| iPhone 13 (real phone) | 432 | 0 | version 1.0.0; demo started and kept running |
+| Pixel 9 (real phone, Android 17) | 432 | 0 | version 1.0.0; demo started and kept running |
 
 Colours differ from LDtk's by at most 1 of 255. Checked against numbers worked out from LDtk's own rules, not against its pictures: level background pictures that aren't repeated (LDtk's PNG export leaves out their place and size) and parallax. Entities drawn as in LDtk were only looked at.
 
 The demo was played on Windows by a small program that presses keys. On both real phones it was started and checked to keep running; nobody touched it.
 
 **Never tried:** other phones and tablets, gamepads, touch by a person, a person playing the demo, YYC builds, Firefox and Safari, projects made by other people, projects saved by LDtk versions before 1.5.
+
+## When to use it
+
+**A good choice for:** levels designed in LDtk, opened while the game runs with nothing to set up in GameMaker; stacked tiles, offsets, see-through tiles and parallax as in the editor; large worlds, slopes and ledges, entities as objects.
+
+**Better with GameMaker's own tilemap:** levels made in the room editor (it draws faster: 0.9 against 2.1 ms a frame on the Windows PC), and games that change thousands of tiles at a time, such as digging or falling sand.
+
+## Speed
+
+Measured on the Windows PC (VM build, vsync off), against GameMaker's own tilemap holding the same tiles. Each case is the middle of 9 runs after 2 to warm up; frames are the middle of three 2-second windows, taken in turns with the built-in tilemap. Lower is better.
+
+| Case | GMLDtk | Built-in tilemap |
+|---|---|---|
+| Load + first draw, small level (44x18, 6 layers) | 26.3 ms | - |
+| Load + first draw, large level (200x100) | 303.6 ms | - |
+| Read 10,000 tiles | 34.7 ms | 3.14 ms |
+| Change 1,000 tiles + draw once | 42.6 ms | 1.93 ms |
+| One frame, camera moving over the large level | 2.06 ms | 0.87 ms |
+
+A frame costs about 1.2 ms more than GameMaker's own tilemap on this PC. Reading one tile takes about 3.5 microseconds, eleven times `tilemap_get`: each layer keeps the topmost tile of every cell, made the first time a cell is asked about (16 ms for this level). Of the large level's load, GameMaker's `json_parse` of its 1.2 MB file takes about 170 ms and sorting the 20,000 tiles about 90 ms. GameMaker's rooms load with the game, so loading has no built-in number. Repeat it with `-bench` (`tools/windows/run_windows.ps1 -Bench`); the table is written to `gmldtk_bench.txt` in the save folder.
 
 ## How it compares
 
