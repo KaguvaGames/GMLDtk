@@ -95,11 +95,11 @@ GMLDtk needs nothing prepared in GameMaker, draws what LDtk draws (stacks, any o
 
 ## Support
 
-GMLDtk is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMLDtk is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
-Free for any purpose, also in games you sell, with one line in the credits: "Uses GMLDtk by Kaguva Games". See [LICENSE](LICENSE).
+Free for any purpose, also in games you sell, with one line in the credits: "Uses GMLDtk by Kaguva". See [LICENSE](LICENSE).
 
 GMLDtk isn't made or endorsed by Sébastien Benard and Deepnight Games, who make LDtk, or by YoYo Games. LDtk is a program of its own. No part of it is in here: see [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt).

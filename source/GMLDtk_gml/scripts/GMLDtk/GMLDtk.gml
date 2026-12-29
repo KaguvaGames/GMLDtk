@@ -1,4 +1,4 @@
-// GMLDtk: loads the projects of the level editor LDtk (.ldtk, .ldtkl) while the game runs. By Kaguva Games.
+// GMLDtk: loads the projects of the level editor LDtk (.ldtk, .ldtkl) while the game runs. By Kaguva.
 // Not made or endorsed by the maker of LDtk or by YoYo Games.
 // Start with ldtk_load and ldtk_draw. The guide is docs/GUIDE.md.
 
