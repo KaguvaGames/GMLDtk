@@ -2,7 +2,7 @@
 
 Levels made with the free editor [LDtk](https://ldtk.io), loaded while your GameMaker game runs. Draw them in LDtk, save, and the game shows them: no rooms to convert, no tilesets to set up twice. Every function starts with `ldtk_`.
 
-![The demo: a level made in LDtk](docs/picture.png)
+![The demo: three flat LDtk levels, shown as a stage with depth and light](docs/picture.png)
 
 - **Reads LDtk's files as they are:** `.ldtk` projects, levels in separate `.ldtkl` files, several worlds, all four world layouts. Made for LDtk 1.5.
 - **Looks like in the editor:** auto-layers with all their rules, stacked and flipped tiles, offsets, pivots, opacity, parallax, background colours and pictures.
@@ -39,6 +39,8 @@ ldtk_free(project);
 ## The demo
 
 Open `source/GMLDtk_gml/GMLDtk.yyp` and run it: a small platform game in one world of three levels, saved as separate files. Hills, a cave, moving platforms, doors, signs and coins. Walk with the arrow keys or A and D, jump with Space, go through a door with Down; a gamepad or fingers work too. The button *Values* shows the IntGrid behind the picture.
+
+The button *Depth* turns the same three levels into a stage you can look into: the IntGrid says where floors and walls are and where light stops, and the tiles get depth from shaders of the demo. You can go on playing in it.
 
 ## Tested
 

@@ -19,7 +19,7 @@ function demo_switch(name) {
 
 function demo_begin(shots) {
     var d, start, t = get_timer();
-    d = { project: undefined, solid: undefined, level: undefined, hero: { x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, floor: false, air: 0, asked: 1, on: undefined }, view: camera_create(), zoom: 3, x: 0, y: 0, coins: 0, taken: {},
+    d = { project: undefined, solid: undefined, level: undefined, hero: { x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, floor: false, air: 0, asked: 1, on: undefined }, view: camera_create(), zoom: 3, x: 0, y: 0, deep: false, picture: -1, coins: 0, taken: {},
         platforms: [], words: "", title: "", title_time: 0, values: false, info: false, steps: 0, load_ms: 0, shots: shots, shot: 0, wait: 0, time: 0 };
     global.demo = d;
     view_enabled = true;
@@ -42,6 +42,8 @@ function demo_begin(shots) {
     d.hero.y = start.level.y + start.y;
     demo_camera(1);
     repeat (3) demo_levels();
+    d.deep = !shots;
+    if (d.deep) stage_begin(d.project);
 }
 
 /// Loads the levels near the camera, one in each step, and puts their coins and platforms into the world.
@@ -49,7 +51,8 @@ function demo_levels() {
     var d = global.demo, l, i, e, list;
     // a level on its way out takes its platforms along
     for (i = array_length(d.platforms) - 1; i >= 0; i--) if (!d.platforms[i].entity.level.loaded) array_delete(d.platforms, i, 1);
-    l = ldtk_world_update(d.project, d.x, d.y, 1280 / d.zoom, 720 / d.zoom, 200);
+    // with depth all levels are seen at once
+    l = d.deep ? ldtk_world_update(d.project, 0, 0, STAGE_W, STAGE_H, 200) : ldtk_world_update(d.project, d.x, d.y, 1280 / d.zoom, 720 / d.zoom, 200);
     if (l == undefined) return;
     list = ldtk_entities(l);
     for (i = 0; i < array_length(list); i++) {
@@ -112,8 +115,9 @@ function demo_camera(amount) {
     camera_set_view_size(d.view, w, h);
 }
 
-function demo_step() {
-    var d = global.demo, h = d.hero, dt = min(0.05, delta_time / 1000000), dx, jump, held, down, i, r, l, e, mx, gy;
+/// One step. bot: who plays in the film, { dx, jump, held, down }
+function demo_step(dt = min(0.05, delta_time / 1000000), bot = undefined) {
+    var d = global.demo, h = d.hero, dx, jump, held, down, i, r, l, e, mx, gy;
     if (d.project == undefined || d.shots) return;
     d.time += dt;
     dx = (keyboard_check(vk_right) || keyboard_check(ord("D"))) - (keyboard_check(vk_left) || keyboard_check(ord("A")));
@@ -138,6 +142,12 @@ function demo_step() {
             held = true;
             jump = jump || device_mouse_check_button_pressed(i, mb_left);
         }
+    }
+    if (bot != undefined) {
+        dx = bot.dx;
+        jump = bot.jump;
+        held = bot.held;
+        down = bot.down;
     }
     dx = clamp(dx, -1, 1);
     demo_platforms(dt);
@@ -209,11 +219,16 @@ function demo_step() {
     d.title_time = max(0, d.title_time - dt);
     demo_camera(1 - exp(-dt * 7));
     demo_levels();
+    if (d.deep && bot == undefined) stage_step(d, dt);
 }
 
 function demo_draw() {
     var d = global.demo, h = d.hero, i, w, l;
     if (d.project == undefined) return;
+    if (d.deep) {
+        d.picture = stage_draw(d, 1280, 720);
+        return;
+    }
     gpu_set_texfilter(false);
     draw_clear(make_colour_rgb(126, 82, 62));   // earth, where no level is
     d.steps = ldtk_world_draw(d.project);
@@ -253,8 +268,18 @@ function demo_gui() {
         demo_shots();
         return;
     }
-    if (demo_button(16, 14, 144, "Values", d.values)) d.values = !d.values;
-    if (demo_button(172, 14, 120, "Info", d.info)) d.info = !d.info;
+    if (d.deep && d.picture != -1) if (surface_exists(d.picture)) {
+        gpu_set_blendenable(false);
+        draw_surface_stretched(d.picture, 0, 0, 1280, 720);
+        gpu_set_blendenable(true);
+    }
+    if (d.project != undefined) if (demo_button(16, 14, 144, "Depth", d.deep) || keyboard_check_pressed(ord("1"))) {
+        d.deep = !d.deep;
+        if (d.deep) stage_begin(d.project);
+        else stage_end();
+    }
+    if (!d.deep && demo_button(172, 14, 144, "Values", d.values)) d.values = !d.values;
+    if (demo_button(328, 14, 120, "Info", d.info)) d.info = !d.info;
     demo_text(1256, 20, "Coins " + string(d.coins), 2.4, make_colour_rgb(255, 220, 100), fa_right);
     if (d.title_time > 0) demo_text(640, 130, d.title, 4, c_white, fa_center, min(1, d.title_time));
     if (d.words != "") {
@@ -268,7 +293,7 @@ function demo_gui() {
     if (d.info && d.project != undefined) {
         w = d.project.worlds[0].levels;
         for (i = 0; i < array_length(w); i++) t += (i > 0 ? ", " : "") + w[i].name + (w[i].loaded ? " (loaded)" : "");
-        demo_text(20, 80, "levels: " + t + "\nproject loaded in " + string(round(d.load_ms)) + " ms\n" + string(d.steps) + " drawing steps\n" + string(fps) + " frames a second", 1.6);
+        demo_text(20, 80, "levels: " + t + "\nproject loaded in " + string(round(d.load_ms)) + " ms\n" + (d.deep ? "" : string(d.steps) + " drawing steps\n") + string(fps) + " frames a second", 1.6);
     }
     if (os_type == os_android || os_type == os_ios) {
         draw_set_alpha(0.35);
@@ -281,7 +306,7 @@ function demo_gui() {
 
 /// -shots: pictures of some places in the save folder.
 function demo_shots() {
-    var d = global.demo, places = [["meadow", 330, 150], ["cave", 560, 480], ["hilltop", 980, 150]];
+    var d = global.demo, places = [["meadow", 330, 150], ["cave", 560, 480], ["hilltop", 980, 150], ["depth", 560, 480]];
     if (d.project == undefined) {
         game_end();
         return;
@@ -290,14 +315,21 @@ function demo_shots() {
     d.hero.y = places[d.shot][2];
     d.hero.y = d.solid.move(d.hero.x - 4, d.hero.y - 14, 8, 14, 0, 300).y + 14;
     demo_camera(1);
+    if (d.shot == 3) {
+        if (!d.deep) {
+            d.deep = true;
+            stage_begin(d.project);
+        }
+        stage_step(d, 1 / 60);
+    }
     demo_levels();
     d.wait++;
-    if (d.wait < 40) return;
+    if (d.wait < (d.deep ? 360 : 40)) return;
     d.wait = 0;
-    surface_save(application_surface, "gmldtk_shot_" + places[d.shot][0] + ".png");
+    surface_save(d.deep ? d.picture : application_surface, "gmldtk_shot_" + places[d.shot][0] + ".png");
     show_debug_message("[gmldtk] shot " + places[d.shot][0] + ", " + string(d.steps) + " drawing steps, " + string(fps_real) + " frames a second possible");
     d.shot++;
-    if (d.shot > 2) {
+    if (d.shot > 3) {
         d.shot = 0;
         show_debug_message("[gmldtk] RESULT=PASS");
         game_end();

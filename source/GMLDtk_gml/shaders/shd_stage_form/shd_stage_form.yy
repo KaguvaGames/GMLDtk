@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_stage_form",
+  "name":"shd_stage_form",
+  "parent":{"name":"GMLDtk","path":"folders/GMLDtk.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}
